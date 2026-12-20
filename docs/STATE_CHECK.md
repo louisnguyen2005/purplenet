@@ -1,6 +1,6 @@
 # State consistency preflight
 
-Run `cargo run -p purplenet-cli -- check-state` to inspect the current mock store. Use the global `--state DIR` option for a different initialized directory. The command emits a JSON result on stdout, exits successfully when its checked records are consistent, and exits nonzero with a summary on stderr when findings exist.
+Run `uv run --locked purplenet check-state` to inspect the current mock store. Use the global `--state DIR` option for a different initialized directory. The command emits a JSON result on stdout, exits successfully when its checked records are consistent, and exits nonzero with a summary on stderr when findings exist.
 
 The checker acquires the exclusive store lock and checks:
 

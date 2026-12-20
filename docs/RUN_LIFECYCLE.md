@@ -21,8 +21,8 @@ stateDiagram-v2
 ## Commands
 
 ```sh
-cargo run -p purplenet-cli -- list-runs
-cargo run -p purplenet-cli -- recover-interrupted --actor example-recovery-owner
+uv run --locked purplenet list-runs
+uv run --locked purplenet recover-interrupted --actor example-recovery-owner
 ```
 
 `list-runs` returns a JSON array sorted by run ID under the store lock. `recover-interrupted` returns the recovered IDs. A second recovery returns an empty array without creating redundant transition records. Actor names are recorded but are not authenticated identities.

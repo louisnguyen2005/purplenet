@@ -1,4 +1,4 @@
-name: Rust checks
+name: Python checks
 on:
   push:
   pull_request:
@@ -11,7 +11,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  rust:
+  python:
     strategy:
       fail-fast: false
       matrix:
@@ -20,11 +20,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Install Rust tools
-        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
-      - run: cargo +stable fmt --all -- --check
-      - run: cargo +stable test --workspace --locked
-      - run: cargo +stable clippy --workspace --all-targets --locked -- -D warnings
-      - name: Release-mode regression tests
-        if: runner.os == 'Linux'
-        run: cargo +stable test --workspace --locked --release
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked --all-groups
+      - run: uv run --locked ruff format --check src tests
+      - run: uv run --locked ruff check src tests
+      - run: uv run --locked pytest
+      - run: uv build

@@ -68,7 +68,7 @@ The diagram shows both current and planned components. Today there is no API, li
 | TM-11 | Flooded or malformed telemetry exhausts controller resources. | High | Mock event count capped at 100 by schema. | Ingest size/rate limits, bounded queues, backpressure, parser isolation, resource budgets, degraded-state alarm. |
 | TM-12 | Guest uses a second NIC, host bridge, or forwarding path to leave the lab. | Critical | Proposed XML has no forwarding element; host bridge IP is excluded from scope. | Inspect every guest NIC/route, host firewall and network XML after deployment; no live exercise until isolation evidence is recorded. |
 | TM-13 | Local state is lost or overwritten, leaving a misleading “completed” run. | High | Atomic JSON write and hash-linked audit. | Transactional state transitions, crash recovery, independent backup/restore drill, incomplete-run detection. |
-| TM-14 | Dependency or release artifact is replaced before deployment. | High | Cargo lockfile committed. | Dependency review, reproducible build record, release signing and verification, credential separation, update process. |
+| TM-14 | Dependency or release artifact is replaced before deployment. | High | Python dependencies pinned in `uv.lock`. | Dependency review, reproducible build record, release signing and verification, credential separation, update process. |
 
 ## Current residual risk and release gates
 
