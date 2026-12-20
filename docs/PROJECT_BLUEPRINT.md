@@ -43,7 +43,7 @@ As of this blueprint date, MITRE ATT&CK v20.1 is listed as current. ATT&CK’s l
 
 ### Recommended architecture
 
-Start as a modular monolith, not a fleet of microservices. A single Rust control-plane service with a local web UI, PostgreSQL for transactional records and a separate encrypted evidence store is easier to operate and audit. Keep connectors in separate processes or restricted tasks with scoped credentials, so a malformed event or compromised connector cannot directly approve or schedule a test.
+Start as a modular monolith, not a fleet of microservices. A single Python control-plane service with a local CLI, PostgreSQL for transactional records and a separate encrypted evidence store is easier to operate and audit. Keep connectors in separate processes or restricted tasks with scoped credentials, so a malformed event or compromised connector cannot directly approve or schedule a test. The current implementation remains a local file-backed mock CLI; a multi-user service is a later phase.
 
 ```text
                     ┌─────────────────────────┐
@@ -71,9 +71,9 @@ Start as a modular monolith, not a fleet of microservices. A single Rust control
                                   └───────────────────────┘
 ```
 
-Suggested Rust boundaries are `scope` for allowlists and approval validation; `identity` for OIDC/MFA and roles; `scenario` for versioned metadata; `scheduler` for state transitions and quotas; `connectors` for ingestion and mature tool adapters; `normalize` for event envelopes; `correlate` for expected-versus-observed matching; `evidence` for retention and integrity; `coverage` for framework mapping and metrics; `report` for exports; and `audit` for append-only operator records. Use traits around connectors and storage backends, but avoid abstracting every function before the first integration works.
+Suggested Python package boundaries are `models` for versioned records; `policy` for allowlists and approval validation; `identity` for OIDC/MFA and roles; `scenario` for metadata; `lifecycle` for state transitions and quotas; `connectors` for ingestion and mature tool adapters; `normalize` for event envelopes; `correlate` for expected-versus-observed matching; `evidence` for retention and integrity; `coverage` for framework mapping and metrics; `report` for exports; and `audit` for append-only operator records. Keep connector protocols explicit, but avoid abstracting every function before the first integration works.
 
-A practical first stack is Tokio, Axum, Serde, SQLx and PostgreSQL, with a file-backed encrypted evidence directory for a single-node lab. The exact crate versions must be checked at implementation time for maintenance, security advisories, license and compiler compatibility; the research pass did not benchmark libraries. The API should bind to localhost in development and require TLS or a trusted reverse proxy plus authenticated identity in a multi-user deployment. Do not place secrets or raw packet data in ordinary application logs.
+For the current local mock CLI, use Python, Pydantic, `uv`, and the existing JSON store. If the product reaches a multi-user service phase, select a Python API framework and transactional PostgreSQL layer after checking maintenance, security advisories, license, and deployment requirements at that time. The API should bind to localhost in development and require TLS or a trusted reverse proxy plus authenticated identity in a multi-user deployment. Do not place secrets or raw packet data in ordinary application logs.
 
 ### Data model and event flow
 
@@ -93,20 +93,8 @@ AI can later summarize evidence, group duplicate alerts, suggest missing telemet
 
 ```text
 purplenet/
-  apps/
-    purplenetd/              # API, scheduler, lifecycle
-    purplenet-cli/           # admin and operator CLI
-    purplenet-ui/            # optional web UI after CLI/API stabilize
-  crates/
-    domain/                  # scope, approval, run and event types
-    policy/                  # deterministic authorization
-    scenarios/               # schema, validation, signed pack metadata
-    connectors/              # source adapters and health checks
-    normalize/               # canonical event envelope
-    correlate/               # expected vs observed matching
-    evidence/                # storage, hashing, retention
-    reporting/               # JSON/Markdown exports
-    audit/                   # append-only action records
+  src/purplenet/             # CLI, models, policy, storage, audit, reports
+  tests/                     # policy, workflow, storage and CLI regressions
   scenario-packs/            # data-only, reviewed, version-pinned packs
   migrations/                # database schema changes
   deploy/                    # local lab compose and sample VM topology
@@ -117,7 +105,7 @@ purplenet/
     incident-playbooks.md
     privacy.md
     update-policy.md
-  .github/workflows/         # CI and signed release pipeline
+  .github/workflows/         # Python checks and signed release pipeline
 ```
 
 ## 3. Network governance and phased build
@@ -133,7 +121,7 @@ Represent scope in a signed or reviewed manifest. Include environment ID, owner,
 | Phase | Build | Deliverable and exit condition |
 |---|---|---|
 | 0. Charter and threat model | Document one network, asset owners, scenarios allowed, data fields, trust boundaries, failure triggers and recovery path. Choose a hypervisor and a demo sensor. | Owner-approved scope, architecture diagram, initial risk register and incident contact. No live action yet. |
-| 1. Domain and policy core | Rust workspace, versioned schemas, scope parser, role model, run state machine, audit event model. | Unit-level policy design proves malformed, expired and out-of-scope requests fail closed. |
+| 1. Domain and policy core | Python package, versioned schemas, scope parser, role model, run state machine, audit event model. | Unit-level policy design proves malformed, expired and out-of-scope requests fail closed. |
 | 2. Mock end-to-end workflow | Scenario catalog, synthetic events or CALDERA Mock adapter, run lifecycle, event normalization and report. | One mock exercise creates a complete evidence bundle and is reproducible from a clean lab snapshot. |
 | 3. First sensor connector | Read-only import from one source, initially Zeek, Suricata, osquery or an OTLP receiver. Add connector health and gap reporting. | Fixtures correlate to expected observations; connector outage appears as “unknown/degraded,” never as a clean result. |
 | 4. Scope and approvals | UI/CLI approval workflow, expiry, operator/approver separation, test window, per-run cap, stop switch and signed scenario pack metadata. | Negative scope and revocation scenarios prevent execution and create audit records. |
@@ -210,7 +198,7 @@ No cited NIST or CISA source sets a universal update schedule for PurpleNet. The
 | Roles, credentials and retention | Review quarterly and on personnel/vendor change | Suspected token loss, role change, contract end or legal retention update. |
 | AI model and prompt configuration | Review before each model/provider change and quarterly | Data handling change, new tool permission, prompt-injection incident or model behavior regression. |
 
-Use `Cargo.lock`, automated advisory alerts and dependency review; do not auto-merge every update without compatibility review. Generate an SBOM, publish artifact hashes and sign releases. Add provenance and only claim the SLSA level actually achieved by the build system. NIST SSDF v1.1 is final; NIST lists v1.2 as a draft in the research notes, so verify publication status before treating it as adopted. SLSA 1.2 defines build provenance and verification concepts. ([NIST SSDF publications](https://csrc.nist.gov/Projects/ssdf/publications), [NIST SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final), [SLSA 1.2](https://slsa.dev/spec/v1.2/))
+Use `uv.lock`, automated advisory alerts and dependency review; do not auto-merge every update without compatibility review. Generate an SBOM, publish artifact hashes and sign releases. Add provenance and only claim the SLSA level actually achieved by the build system. NIST SSDF v1.1 is final; NIST lists v1.2 as a draft in the research notes, so verify publication status before treating it as adopted. SLSA 1.2 defines build provenance and verification concepts. ([NIST SSDF publications](https://csrc.nist.gov/Projects/ssdf/publications), [NIST SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final), [SLSA 1.2](https://slsa.dev/spec/v1.2/))
 
 ### Operational metrics and service targets
 

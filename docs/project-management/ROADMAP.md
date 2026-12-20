@@ -22,7 +22,7 @@ The workbook's **Enhancement Backlog** expands this roadmap into 15 proposals. S
 1. Select an existing task ID and state the specific behavior to deliver. Break large tasks into a bounded increment without weakening the original acceptance criterion.
 2. Record code boundaries, schema impact, failure behavior, and verification in an issue or local change note.
 3. Implement a complete reviewable increment; add tests for the failure modes it introduces.
-4. Run formatting, workspace tests and Clippy. Keep the result and remaining limitations in the validation record.
+4. Run Ruff formatting, lint, and pytest. Keep the result and remaining limitations in the validation record.
 5. Update English documentation and the workbook. Use Finished only when the entire task acceptance criterion is met; partial implementations remain In Progress with evidence and remaining work.
 6. Synchronize the workspace workbook and repository copy, review the staged files for private data, commit, push, and inspect CI.
 

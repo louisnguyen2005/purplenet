@@ -4,7 +4,7 @@ Describe the resulting behavior and reference the tracker task IDs.
 
 ## Verification
 
-Record formatting, tests, Clippy, and any focused workflow checks.
+Record formatting, Ruff, pytest, and any focused workflow checks.
 
 ## Compatibility and remaining work
 
